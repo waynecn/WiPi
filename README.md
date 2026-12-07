@@ -69,6 +69,7 @@ The web interface is protected by a basic authentication layer, providing minima
 
 2.  **Install Python dependencies:**
     ```bash
+    apt install python3.10-venv
     python3 -m venv venv
     source venv/bin/activate
     pip install -r requirements.txt
@@ -100,7 +101,7 @@ The web interface is protected by a basic authentication layer, providing minima
 - **Option 2: Run the app with gunicorn directly:**
     ```bash
     source venv/bin/activate
-    gunicorn -b 0.0.0.0:3000 app:app
+    gunicorn -b 0.0.0.0:8899 app:app
     ```
 
 ## Automatic Startup on Boot via systemd

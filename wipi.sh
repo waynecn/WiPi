@@ -80,4 +80,4 @@ if [ -f "$SCRIPT_DIR/venv/bin/activate" ]; then
   # shellcheck disable=SC1091
   . "$SCRIPT_DIR/venv/bin/activate"
 fi
-exec gunicorn -b 0.0.0.0:3000 app:app
+exec gunicorn -b 0.0.0.0:8899 app:app
