@@ -38,6 +38,7 @@ The web interface is protected by a basic authentication layer, providing minima
     ├── .env.example      # Example environment variables file
     ├── .gitignore        
     ├── app.py            # Main Flask application
+    ├── deploy.sh         # One-click deploy/update/uninstall for robot-wipi.service
     ├── wipi.sh           # Startup script to manage Wi-Fi and run the Flask server
     ├── handlers.py       # Handles Wi-Fi related requests for Flask routes
     └── requirements.txt  # Python dependencies
@@ -69,7 +70,7 @@ The web interface is protected by a basic authentication layer, providing minima
 
 2.  **Install Python dependencies:**
     ```bash
-    apt install python3.10-venv
+    sudo apt install python3-venv
     python3 -m venv venv
     source venv/bin/activate
     pip install -r requirements.txt
@@ -104,33 +105,40 @@ The web interface is protected by a basic authentication layer, providing minima
     gunicorn -b 0.0.0.0:8899 app:app
     ```
 
-## Automatic Startup on Boot via systemd
+## One-click Deployment
 
-To automatically start WiPi on boot, follow these steps:
+On the device (a Debian-style system with systemd and NetworkManager):
 
-1.  **Create a systemd service file:**
-    ```bash
-    sudo nano /etc/systemd/system/wipi.service
-    ```
+```bash
+chmod +x deploy.sh
+sudo ./deploy.sh
+```
 
-2.  **Paste the following content into the file:**
-    ```ini
-    [Unit]
-    Description=WiPi - Fallback Hotspot and Flask Web Server
-    After=network-online.target
-    Wants=network-online.target
+The script:
 
-    [Service]
-    ExecStart=/bin/bash /path/to/wipi/wipi.sh
-    User=root
-    Restart=on-failure
+- creates `venv/` and installs `requirements.txt`
+- creates `.env` from `.env.example` only when missing (never overwrites it)
+- stops and disables any old `wipi.service` so it cannot compete for port 8899
+- installs and starts `robot-wipi.service`, enabled at boot
+- waits for `http://127.0.0.1:8899/login` to return HTTP 200
 
-    [Install]
-    WantedBy=multi-user.target
-    ```
+Review the plan without changing anything:
 
-3.  **Enable and start the service:**
-    ```bash
-    sudo systemctl enable wipi.service
-    sudo systemctl start wipi.service
-    ```
+```bash
+./deploy.sh --dry-run
+```
+
+The generated unit runs `/bin/bash <repository>/wipi.sh` as root, so the hotspot fallback and gunicorn start together.
+
+### Managing the service
+
+```bash
+sudo systemctl status robot-wipi
+sudo systemctl restart robot-wipi
+sudo journalctl -u robot-wipi -f
+
+sudo ./deploy.sh --uninstall          # keeps venv/ and .env
+sudo ./deploy.sh --uninstall --purge  # also removes venv/ and .env
+```
+
+The old `wipi.service` unit file, if present, is left on disk; do not start it manually while `robot-wipi` is running.
