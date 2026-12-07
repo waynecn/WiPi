@@ -1,25 +1,63 @@
 #!/bin/bash
 
-# Funzione per controllare la connessione internet
+set -u
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
+# Read a value from .env, tolerating spaces around '=' and quoted values
+# (the documented .env format is python-dotenv style, which bash cannot source).
+read_env_value() {
+  local key="$1"
+  local default_value="$2"
+  local value=""
+
+  if [ -f "$SCRIPT_DIR/.env" ]; then
+    value="$(grep -E "^[[:space:]]*${key}[[:space:]]*=" "$SCRIPT_DIR/.env" | tail -n 1)"
+    value="${value#*=}"
+    value="$(printf '%s' "$value" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+    value="${value%\"}"
+    value="${value#\"}"
+    value="${value%\'}"
+    value="${value#\'}"
+  fi
+
+  [ -n "$value" ] || value="$default_value"
+  printf '%s' "$value"
+}
+
+AP_NAME="${AP_NAME:-$(read_env_value AP_NAME RaspberryPi)}"
+AP_PASS="${AP_PASS:-$(read_env_value AP_PASS raspberry)}"
+
+# Return the wireless device name, ignoring wifi-p2p pseudo-devices.
+wifi_device() {
+  nmcli -t -f DEVICE,TYPE device status 2>/dev/null | awk -F: '$2=="wifi"{print $1; exit}'
+}
+
+has_station_connection() {
+  local device
+  device="$(wifi_device)"
+  [ -n "$device" ] || return 1
+  nmcli -t -f DEVICE,STATE device status 2>/dev/null | grep -qx "${device}:connected"
+}
+
 check_internet() {
-  if ping -q -c 1 -W 1 8.8.8.8 >/dev/null; then
-    echo "Connected"
-    return 0
-  else
-    echo "No internet connection"
+  ping -q -c 1 -W 1 8.8.8.8 >/dev/null 2>&1
+}
+
+start_hotspot() {
+  local device
+  device="$(wifi_device)"
+  if [ -z "$device" ]; then
+    echo "No wireless interface found; cannot start hotspot." >&2
     return 1
   fi
+  echo "Starting Hotspot on ${device}..."
+  sudo nmcli dev wifi hotspot ifname "$device" ssid "$AP_NAME" password "$AP_PASS"
 }
 
-# Funzione per avviare l'hotspot
-start_hotspot() {
-  echo "Starting Hotspot..."
-  sudo nmcli dev wifi hotspot ifname wlan0 ssid RaspberryPi password raspberry
-}
-
-# Verifica stato di NetworkManager e connessione
 if systemctl is-active --quiet NetworkManager; then
-  if nmcli -t -f ACTIVE,SSID dev wifi | grep -q '^yes'; then
+  if has_station_connection; then
     echo "Wi-Fi connected"
     if check_internet; then
       echo "Internet connection is active"
@@ -36,8 +74,10 @@ else
   start_hotspot
 fi
 
-# Avvio del webserver alla fine
-echo "Starting Flask webserver..."
-cd /home/gab/dashboard
-source venv/bin/activate
+# Start the webserver (gunicorn is a production WSGI server).
+echo "Starting WiPi webserver..."
+if [ -f "$SCRIPT_DIR/venv/bin/activate" ]; then
+  # shellcheck disable=SC1091
+  . "$SCRIPT_DIR/venv/bin/activate"
+fi
 exec gunicorn -b 0.0.0.0:3000 app:app

@@ -1,43 +1,40 @@
 from utils import wifi
 
+
 # Handlers Methods
 def handle_get_wifi():
-    connected_network, saved_networks = wifi.get_saved_networks()
-    available = wifi.scan_wifi()
+    """Return the complete Wi-Fi state; never None."""
+    return wifi.get_wifi_state()
 
-    saved_and_available = [ssid for ssid in saved_networks if ssid in available]
-    saved_not_available = [ssid for ssid in saved_networks if ssid not in available]
-
-    filtered_available = [w for w in available if w != connected_network and w not in saved_networks]
-
-    return connected_network, saved_and_available, saved_not_available, filtered_available
 
 def handle_post_wifi(ssid, password):
-    message = ""
-    
+    if not ssid:
+        return "No network selected."
+
     if wifi.connect_to_wifi(ssid, password):
-        message = f"Connected to {ssid}!"
-    else:
-        message = "Connection error."
+        return f"Connected to {ssid}!"
+    return "Connection error."
 
-    return message
 
-def handle_delete_wifi(ssid):
-    if wifi.forget_wifi(ssid):
-        message = f"{ssid} forgotten!"
-    else:
-        message = "Operation error."
-    
-    return message
+def handle_delete_wifi(profile_name):
+    if not profile_name:
+        return "No network selected."
 
-def handle_switch_wifi(ssid):
-    if wifi.switch_to_wifi(ssid):
-        message = f"Switched to {ssid} network!"
-    else:
-        message = "Error during connection switch."
+    if wifi.forget_wifi(profile_name):
+        return f"{profile_name} forgotten!"
+    return "Operation error."
+
+
+def handle_switch_wifi(profile_name):
+    if not profile_name:
+        return "No network selected."
+
+    if wifi.switch_to_wifi(profile_name):
+        return f"Switched to {profile_name}!"
+    return "Error during connection switch."
+
 
 def handle_ap_mode():
     if wifi.create_access_point():
-        message = f"Access point created"
-    else:
-        message = "Errore during access point creation."
+        return "Access point created"
+    return "Error during access point creation."

@@ -50,3 +50,5 @@ pytest_cache/
 # pycache and compiled files inside any directory
 **/__pycache__/
 **/*.pyc
+.claude
+openspec/

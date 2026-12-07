@@ -6,12 +6,12 @@
 
 {% block content %}
     <div class="container mt-5">
-                
+
         <!-- Messaggio di feedback -->
         {% if message %}
         <div class="alert alert-info">{{ message }}</div>
         {% endif %}
-        
+
         <!-- Form di connessione a una nuova rete -->
         <div class="card mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
@@ -45,27 +45,56 @@
             <div class="card-header">Saved Networks</div>
             <div class="card-body">
                 <ul class="list-group">
+                    {% if ap_mode %}
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        {{ connected_network }}
+                        Access Point: {{ ap_name or "configured hotspot" }}
+                        <span class="badge text-bg-info">AP mode</span>
+                    </li>
+                    {% elif connected_ssid %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>
+                            {{ connected_ssid }}
+                            {% if connected_profile and connected_profile != connected_ssid %}
+                            <small class="text-muted">({{ connected_profile }})</small>
+                            {% endif %}
+                        </span>
                         <span class="badge text-bg-success">Connected</span>
                     </li>
-                    {% for network in saved_and_available %}
+                    {% else %}
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        {{ network }}
+                        Not connected
+                        <span class="badge text-bg-secondary">Disconnected</span>
+                    </li>
+                    {% endif %}
+
+                    {% for profile in saved_and_available %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>
+                            {{ profile.ssid or profile.name }}
+                            {% if profile.ssid and profile.name != profile.ssid %}
+                            <small class="text-muted">({{ profile.name }})</small>
+                            {% endif %}
+                        </span>
                         <form method="POST" style="display: inline;">
                             <button type="submit" name="action" value="switch" class="btn btn-success btn-sm">Connect</button>
                             <button type="submit" name="action" value="forget" class="btn btn-danger btn-sm">Forget</button>
-                            <input type="hidden" name="ssid" value="{{ network }}">
+                            <input type="hidden" name="profile" value="{{ profile.name }}">
                         </form>
                     </li>
                     {% endfor %}
-                    {% for network in saved_not_available %}
+
+                    {% for profile in saved_not_available %}
                     <li class="list-group-item d-flex justify-content-between align-items-center">
-                        {{ network }}
+                        <span>
+                            {{ profile.ssid or profile.name }}
+                            {% if profile.ssid and profile.name != profile.ssid %}
+                            <small class="text-muted">({{ profile.name }})</small>
+                            {% endif %}
+                        </span>
                         <form method="POST" style="display: inline;">
-                            <button type="submit" name="action" value="switch" class="btn btn-secondary btn-sm" disabled>Non reachable</button>
+                            <button type="button" class="btn btn-secondary btn-sm" disabled>Not reachable</button>
                             <button type="submit" name="action" value="forget" class="btn btn-danger btn-sm">Forget</button>
-                            <input type="hidden" name="ssid" value="{{ network }}">
+                            <input type="hidden" name="profile" value="{{ profile.name }}">
                         </form>
                     </li>
                     {% endfor %}

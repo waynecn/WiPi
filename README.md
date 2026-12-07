@@ -45,9 +45,10 @@ The web interface is protected by a basic authentication layer, providing minima
 ## How It Works
 
 1. **Startup script (`wipi.sh`)** runs at boot:
+   - Resolves the wireless interface by type (no hardcoded `wlan0`)
    - Checks if a Wi-Fi connection is active via `nmcli`
-   - If not connected, enables Access Point mode via `nmcli dev wifi hotspot`
-   - Regardless of connection status, launches the Flask web server
+   - If not connected, enables Access Point mode with `AP_NAME` / `AP_PASS` from `.env`
+   - Regardless of connection status, launches the web server with gunicorn
 
 2. **Web App (`app.py`)**:
    - Handles routing and basic authentication
@@ -94,10 +95,12 @@ The web interface is protected by a basic authentication layer, providing minima
     chmod +x wipi.sh
     ./wipi.sh
     ```
-- **Option 2: Run the Flask app directly:**
+    The script changes to its own directory and reads its AP settings from `.env`, so it can be launched from anywhere.
+
+- **Option 2: Run the app with gunicorn directly:**
     ```bash
     source venv/bin/activate
-    python app.py
+    gunicorn -b 0.0.0.0:3000 app:app
     ```
 
 ## Automatic Startup on Boot via systemd

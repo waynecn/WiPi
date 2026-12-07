@@ -1,13 +1,17 @@
-from flask import Flask, request, redirect, url_for, render_template, session
-from dotenv import load_dotenv
 import os
+
+from dotenv import load_dotenv
+
+# Load configuration before importing modules that read it.
+load_dotenv()
+
+from flask import Flask, request, redirect, url_for, render_template, session
 
 from utils import system
 import handlers
 
 app = Flask(__name__)
 app.secret_key = "flask_dashboard"
-load_dotenv()
 
 # Login Credentials
 USERNAME = os.getenv("USERNAME")
@@ -49,27 +53,30 @@ def wifi_page():
     message = ""
 
     if request.method == "POST":
-
-        ssid = request.form.get("ssid")
         action = request.form.get("action")
 
         match action:
             case "connect":
-                message = handlers.handle_post_wifi(ssid, request.form.get("password"))
+                message = handlers.handle_post_wifi(
+                    request.form.get("ssid"), request.form.get("password")
+                )
             case "forget":
-                message = handlers.handle_delete_wifi(ssid)
+                message = handlers.handle_delete_wifi(request.form.get("profile"))
             case "switch":
-                message = handlers.handle_switch_wifi(ssid)
+                message = handlers.handle_switch_wifi(request.form.get("profile"))
             case "ap_mode":
                 message = handlers.handle_ap_mode()
-    
-    connected_network, saved_and_available, saved_not_available, available_networks = handlers.handle_get_wifi()
+
+    state = handlers.handle_get_wifi()
 
     return render_template("wifi.html",
-                           available=available_networks,
-                           saved_and_available=saved_and_available,
-                           saved_not_available=saved_not_available,
-                           connected_network=connected_network,
+                           available=state.available,
+                           saved_and_available=state.saved_and_available,
+                           saved_not_available=state.saved_not_available,
+                           connected_profile=state.connected_profile,
+                           connected_ssid=state.connected_ssid,
+                           ap_mode=state.ap_mode,
+                           ap_name=state.ap_name,
                            message=message)
 
 @app.route("/dashboard", methods=["GET", "POST"])
