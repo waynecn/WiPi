@@ -38,3 +38,9 @@ def handle_ap_mode():
     if wifi.create_access_point():
         return "Access point created"
     return "Error during access point creation."
+
+
+def handle_set_wifi_radio(enabled):
+    if wifi.set_wifi_radio(enabled):
+        return "Wi-Fi turned on." if enabled else "Wi-Fi turned off."
+    return "Error changing the Wi-Fi radio state."

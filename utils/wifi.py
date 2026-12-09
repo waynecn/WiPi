@@ -29,6 +29,7 @@ class WifiState:
     nearby: tuple[str, ...] = field(default_factory=tuple)
     ap_mode: bool = False
     ap_name: str | None = None
+    radio_enabled: bool = True
 
     @property
     def available(self) -> list[str]:
@@ -185,8 +186,21 @@ def scan_wifi():
     return ssids
 
 
+def get_wifi_radio():
+    """True unless nmcli reports the Wi-Fi radio as disabled."""
+    output = _run_nmcli(["radio", "wifi"])
+    return (output or "").strip() != "disabled"
+
+
 def get_wifi_state():
     """Collect the complete Wi-Fi state. Never returns None."""
+    if not get_wifi_radio():
+        return WifiState(
+            connected_profile=None,
+            connected_ssid=None,
+            radio_enabled=False,
+        )
+
     _, _, active_name = get_wireless_status()
     nearby = scan_wifi()
     profiles = get_saved_profiles()
@@ -220,6 +234,7 @@ def get_wifi_state():
         nearby=tuple(nearby),
         ap_mode=ap_mode,
         ap_name=ap_name,
+        radio_enabled=True,
     )
 
 
@@ -239,6 +254,10 @@ def forget_wifi(profile_name):
 def switch_to_wifi(profile_name):
     _run_nmcli(["connection", "delete", HOTSPOT_PROFILE], sudo=True, quiet=True)
     return _run_nmcli(["connection", "up", profile_name], sudo=True) is not None
+
+
+def set_wifi_radio(enabled):
+    return _run_nmcli(["radio", "wifi", "on" if enabled else "off"], sudo=True) is not None
 
 
 def create_access_point():

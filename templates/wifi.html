@@ -12,6 +12,23 @@
         <div class="alert alert-info">{{ message }}</div>
         {% endif %}
 
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <span>Wi-Fi radio: <strong>{{ "On" if radio_enabled else "Off" }}</strong></span>
+            {% if radio_enabled %}
+            <form method="POST" class="mb-0">
+                <button type="submit" name="action" value="wifi_off" class="btn btn-sm btn-outline-danger"
+                        onclick="return confirm('Turn off Wi-Fi? Anyone connected over Wi-Fi, including this page, will lose access until the radio is turned back on from a wired connection.');">
+                    Turn Wi-Fi off
+                </button>
+            </form>
+            {% else %}
+            <form method="POST" class="mb-0">
+                <button type="submit" name="action" value="wifi_on" class="btn btn-sm btn-success">Turn Wi-Fi on</button>
+            </form>
+            {% endif %}
+        </div>
+
+        {% if radio_enabled %}
         <!-- Form di connessione a una nuova rete -->
         <div class="card mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
@@ -106,5 +123,6 @@
         <form method="GET" action="{{ url_for('wifi_page') }}">
             <button type="submit" class="btn btn-dark btn-sm">Rescan</button>
         </form>
+        {% endif %}
     </div>
 {% endblock %}

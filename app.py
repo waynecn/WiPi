@@ -66,6 +66,10 @@ def wifi_page():
                 message = handlers.handle_switch_wifi(request.form.get("profile"))
             case "ap_mode":
                 message = handlers.handle_ap_mode()
+            case "wifi_on":
+                message = handlers.handle_set_wifi_radio(True)
+            case "wifi_off":
+                message = handlers.handle_set_wifi_radio(False)
 
     state = handlers.handle_get_wifi()
 
@@ -77,6 +81,7 @@ def wifi_page():
                            connected_ssid=state.connected_ssid,
                            ap_mode=state.ap_mode,
                            ap_name=state.ap_name,
+                           radio_enabled=state.radio_enabled,
                            message=message)
 
 @app.route("/dashboard", methods=["GET", "POST"])

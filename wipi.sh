@@ -41,6 +41,10 @@ has_station_connection() {
   nmcli -t -f DEVICE,STATE device status 2>/dev/null | grep -qx "${device}:connected"
 }
 
+wifi_radio_on() {
+  [ "$(nmcli radio wifi 2>/dev/null)" = "enabled" ]
+}
+
 check_internet() {
   ping -q -c 1 -W 1 8.8.8.8 >/dev/null 2>&1
 }
@@ -57,7 +61,9 @@ start_hotspot() {
 }
 
 if systemctl is-active --quiet NetworkManager; then
-  if has_station_connection; then
+  if ! wifi_radio_on; then
+    echo "Wi-Fi radio is disabled; skipping hotspot fallback"
+  elif has_station_connection; then
     echo "Wi-Fi connected"
     if check_internet; then
       echo "Internet connection is active"
